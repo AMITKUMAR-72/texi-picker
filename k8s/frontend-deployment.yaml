@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-frontend
+  namespace: uber-clone
+spec:
+  replicas: 2 # HA frontend replicas
+  selector:
+    matchLabels:
+      app: uber-frontend
+  template:
+    metadata:
+      labels:
+        app: uber-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: uber-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-frontend
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 80
+      targetPort: 80
+  selector:
+    app: uber-frontend

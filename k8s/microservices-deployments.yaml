@@ -1,0 +1,366 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-location-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-location-service
+  template:
+    metadata:
+      labels:
+        app: uber-location-service
+    spec:
+      containers:
+        - name: location-service
+          image: uber-location-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8081
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: REDIS_HOST
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-location-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8081
+      targetPort: 8081
+  selector:
+    app: uber-location-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-user-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-user-service
+  template:
+    metadata:
+      labels:
+        app: uber-user-service
+    spec:
+      containers:
+        - name: user-service
+          image: uber-user-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://uber-postgres:5432/uber_user_db"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: "password"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-user-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8082
+      targetPort: 8082
+  selector:
+    app: uber-user-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-dispatch-service
+  namespace: uber-clone
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uber-dispatch-service
+  template:
+    metadata:
+      labels:
+        app: uber-dispatch-service
+    spec:
+      containers:
+        - name: dispatch-service
+          image: uber-dispatch-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-dispatch-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8083
+      targetPort: 8083
+  selector:
+    app: uber-dispatch-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-trip-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-trip-service
+  template:
+    metadata:
+      labels:
+        app: uber-trip-service
+    spec:
+      containers:
+        - name: trip-service
+          image: uber-trip-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://uber-postgres:5432/uber_trip_db"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: "password"
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-trip-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8084
+      targetPort: 8084
+  selector:
+    app: uber-trip-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-pricing-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-pricing-service
+  template:
+    metadata:
+      labels:
+        app: uber-pricing-service
+    spec:
+      containers:
+        - name: pricing-service
+          image: uber-pricing-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-pricing-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8085
+      targetPort: 8085
+  selector:
+    app: uber-pricing-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-payment-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-payment-service
+  template:
+    metadata:
+      labels:
+        app: uber-payment-service
+    spec:
+      containers:
+        - name: payment-service
+          image: uber-payment-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8086
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-payment-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8086
+      targetPort: 8086
+  selector:
+    app: uber-payment-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-routing-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-routing-service
+  template:
+    metadata:
+      labels:
+        app: uber-routing-service
+    spec:
+      containers:
+        - name: routing-service
+          image: uber-routing-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8087
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-routing-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8087
+      targetPort: 8087
+  selector:
+    app: uber-routing-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-review-service
+  namespace: uber-clone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uber-review-service
+  template:
+    metadata:
+      labels:
+        app: uber-review-service
+    spec:
+      containers:
+        - name: review-service
+          image: uber-review-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8088
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://uber-postgres:5432/uber_review_db"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: "password"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-review-service
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 8088
+      targetPort: 8088
+  selector:
+    app: uber-review-service

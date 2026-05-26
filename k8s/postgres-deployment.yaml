@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: uber-clone
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-script
+  namespace: uber-clone
+data:
+  init.sql: |
+    CREATE DATABASE uber_user_db;
+    CREATE DATABASE uber_trip_db;
+    CREATE DATABASE uber_review_db;
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-postgres
+  namespace: uber-clone
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uber-postgres
+  template:
+    metadata:
+      labels:
+        app: uber-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: password
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc
+        - name: init-script
+          configMap:
+            name: postgres-init-script
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-postgres
+  namespace: uber-clone
+spec:
+  ports:
+    - port: 5432
+      targetPort: 5432
+  selector:
+    app: uber-postgres

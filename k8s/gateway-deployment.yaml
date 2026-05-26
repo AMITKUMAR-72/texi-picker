@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uber-api-gateway
+  namespace: uber-clone
+spec:
+  replicas: 2 # high availability gateway
+  selector:
+    matchLabels:
+      app: uber-api-gateway
+  template:
+    metadata:
+      labels:
+        app: uber-api-gateway
+    spec:
+      containers:
+        - name: api-gateway
+          image: uber-api-gateway:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: EUREKA_SERVER_URL
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: uber-config
+                  key: REDIS_HOST
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uber-api-gateway
+  namespace: uber-clone
+spec:
+  type: ClusterIP
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: uber-api-gateway
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: uber-ingress
+  namespace: uber-clone
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/limit-rps: "100" # global ingress level rate limiting
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: api.uberclone.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: uber-api-gateway
+                port:
+                  number: 8080
+    - host: uberclone.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: uber-frontend
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - api.uberclone.local
+        - uberclone.local
+      secretName: uber-tls-secret # holds SSL certificates
+
